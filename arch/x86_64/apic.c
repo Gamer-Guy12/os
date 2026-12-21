@@ -79,7 +79,6 @@ static void setup_apic_timer(void) {
 }
 
 void do_preemption(void) {
-  disable_interrupts();
   // THe / 4 is to account for the fact that ticks come 4 times less often
   uint32_t ticks =
       THREAD_QUANTUM * *((uint32_t *)GET_CLS(core_apic_freq)) / 4 / 1000;
@@ -87,7 +86,6 @@ void do_preemption(void) {
   apic_write(LAPIC_TDC_REG, LAPIC_DIV_4);
   apic_write(LAPIC_TIMER_REG, LVT_VECTOR(0x90) | LAPIC_TIMER_PERIODIC);
   apic_write(LAPIC_TIC_REG, ticks);
-  enable_interrupts();
 }
 
 void init_apic(void) {

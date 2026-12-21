@@ -19,10 +19,14 @@ struct queue_node *queue_dequeue(struct queue *queue) {
     struct queue_node *node = queue->head;
     queue->head = NULL;
     queue->tail = NULL;
+    if (node)
+      node->next = NULL;
     return node;
   } else {
     struct queue_node *node = queue->head;
     queue->head = node->next;
+    if (node)
+      node->next = NULL;
     return node;
   }
 }

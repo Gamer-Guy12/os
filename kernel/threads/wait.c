@@ -1,3 +1,4 @@
+#include "kernel/cores.h"
 #include "kernel/threads.h"
 #include "lib/list.h"
 #include "lib/spinlock.h"
@@ -31,7 +32,6 @@ void waitqueue_awaken(struct waitqueue *queue, void *param) {
       queue->thread_count--;
       list_remove(&thread->wait_node);
 
-      thread->state = THREAD_READY;
       schedule_thread(thread, thread->priority);
     }
 
@@ -57,7 +57,6 @@ int waitqueue_destroy(struct waitqueue *queue, bool force) {
     struct list_node *node = queue->threads.next;
     struct thread *thread =
         (struct thread *)((uintptr_t)node - offsetof(struct thread, wait_node));
-    thread->state = THREAD_READY;
     schedule_thread(thread, thread->priority);
   }
   spinlock_release(&queue->lock);
@@ -70,4 +69,31 @@ void __do_wait(struct thread *thread) {
   queue->thread_count++;
   list_insert(&queue->threads, &thread->wait_node);
   spinlock_release(&queue->lock);
+}
+
+static int event_checker(struct thread *thread, void *param) {
+  // Always continue
+  int result = (1 << 1);
+  if (thread->event_filter == (size_t)param)
+    result |= 1;
+  return result;
+}
+
+void event_create(struct event *event, bool uses_filter) {
+  waitqueue_create(&event->queue, event_checker);
+  event->uses_filter = uses_filter;
+}
+
+void event_wait(struct event *event, size_t filter) {
+  get_cur_thread()->event_filter = event->uses_filter ? filter : 0;
+  waitqueue_wait(&event->queue);
+}
+
+void event_trigger(struct event *event, size_t filter) {
+  waitqueue_awaken(&event->queue, event->uses_filter ? (void *)filter : NULL);
+}
+
+// Force means the same thing as in waitqueues
+int event_destroy(struct event *event, bool force) {
+  return waitqueue_destroy(&event->queue, force);
 }

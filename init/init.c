@@ -50,6 +50,14 @@ NORETURN void kinit(void) {
   }
 }
 
+void func(void *_) {
+  kprintf("Func: %u, %u\n", (uint64_t)_, get_cur_thread()->tid);
+}
+void func2(void *_) {
+  kprintf("Func 2: %u, %u\n", (uint64_t)_, get_cur_thread()->tid);
+}
+static struct workqueue queue;
+
 static NORETURN void kmain(void *stack) {
   init_cls();
   // Interrupts are disabled just so it is registered in core local storage and
@@ -74,6 +82,17 @@ static NORETURN void kmain(void *stack) {
   do_preemption();
   enable_interrupts();
   do_calls(CALL_FINAL);
+
+  BSP {
+    workqueue_create(&queue, 10, THREAD_NORMAL);
+    for (int i = 0; i < 40; i++) {
+      if (i % 2 == 0)
+        workqueue_work(&queue, func, (void *)(uint64_t)i);
+      else
+        workqueue_work(&queue, func2, (void *)(uint64_t)i);
+    }
+    kprintf("done\n");
+  }
 
   THREAD_PRIORITY(THREAD_IDLE);
   while (true) {

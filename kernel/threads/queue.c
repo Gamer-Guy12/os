@@ -19,6 +19,7 @@ void init_queues(void) {
 }
 
 void schedule_thread(struct thread *thread, int priority) {
+  thread->state = THREAD_READY;
   queue_thread(thread, &queue, priority);
 }
 
@@ -43,6 +44,7 @@ static struct thread *__do_dequeue(struct thread_queue *queue,
       continue;
 
     uintptr_t ptr = (uintptr_t)node - offsetof(struct thread, node);
+
     spinlock_release(&thread_queue_lock);
     return (struct thread *)ptr;
   }
@@ -80,7 +82,7 @@ static struct thread *__dequeue_thread(struct thread_queue *queue,
 }
 
 // Get the next thread
-struct thread *pop_thread(void) { return __do_dequeue(&queue, true); }
+struct thread *pop_thread(void) { return __dequeue_thread(&queue, true); }
 
 void queue_thread(struct thread *thread, struct thread_queue *queue,
                   int priority) {

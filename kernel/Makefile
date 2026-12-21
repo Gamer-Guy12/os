@@ -8,4 +8,5 @@ kernel-src = kernel/console.c \
 	kernel/threads/threads.c \
 	kernel/threads/queue.c \
 	kernel/threads/sched.c \
-	kernel/threads/wait.c
+	kernel/threads/wait.c \
+	kernel/threads/work.c

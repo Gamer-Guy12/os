@@ -1,11 +1,8 @@
 #include "apic.h"
-#include "kernel/cores.h"
-#include "kernel/kprintf.h"
 #include "util.h"
 #include "x86_64.h"
 
 void panic_handler(void *_) {
-  kprintf("Panic recieved on core: %u\n", get_core_id());
   HLT;
 }
 

@@ -6,6 +6,7 @@
 #include "lib/queue.h"
 #include "lib/spinlock.h"
 #include "util.h"
+#include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 
@@ -39,16 +40,22 @@ enum thread_state {
 
 struct thread {
   struct context context;
+  // Used for thread queues
   struct queue_node node;
+  // Used for waiting
   struct list_node wait_node;
-  struct waitqueue *waitqueue;
   tid_t tid;
-  struct thread *prev;
+  // Only used on new thread
   void (*entry)(void *);
+  // Used for thread switch (only used on old thread)
+  struct thread *prev;
   // Parameter passed in at entry
   void *param;
+  // Only used during waiting
+  struct waitqueue *waitqueue;
   // Used for freeing
   void *stack;
+  size_t event_filter;
   // Page tables
   pt_t pages;
   int state;
@@ -67,8 +74,43 @@ struct waitqueue {
   // Return value
   // bit 0 says whether the check is true or not
   // bit 1 says whether to continue or stop checking
+  // 1 means continue
   int (*check_thread)(struct thread *, void *);
   size_t thread_count;
+  spinlock_t lock;
+};
+
+struct event {
+  struct waitqueue queue;
+  bool uses_filter;
+};
+
+struct worknode {
+  struct queue_node node;
+  void (*func)(void *);
+  void *param;
+};
+
+enum workqueue_state {
+  // The queue is destroyed
+  WORKQUEUE_DESTROYED,
+  // The queue is not accepting any new tasks
+  WORKQUEUE_CLEANING,
+  // The queue is in the process of destroying itself
+  WORKQUEUE_DESTROYING,
+  // The queue is running
+  WORKQUEUE_RUNNING
+};
+
+struct workqueue {
+  // Contains the amount of sleeping threads
+  struct waitqueue threads;
+  struct queue queue;
+  size_t thread_count;
+  size_t jobs_per_thread;
+  size_t task_count;
+  int priority;
+  int state;
   spinlock_t lock;
 };
 
@@ -85,8 +127,11 @@ void __create_context(struct thread *thread);
 void __switch_stacks(void (*entry)(void *));
 
 // Switching
-void switch_threads(struct thread *old, struct thread *new);
+// Assumes interrupts are disabled and does not reenable them
+// After switch_tail everyone must reeenable interrupts
+void switch_threads(struct thread *new);
 // Called at the end of a thread switch
+// Does not reenable interrupts unless switch was successful
 void switch_tail(void);
 
 // Lifecycle
@@ -106,6 +151,11 @@ void queue_thread(struct thread *thread, struct thread_queue *queue,
 struct thread *dequeue_thread(struct thread_queue *queue);
 
 // Waiting
+#define WAITQUEUE(name, check)                                                 \
+  struct waitqueue name = {.lock = SPINLOCK_ZERO(name##_lock),                 \
+                           .thread_count = 0,                                  \
+                           .check_thread = check,                              \
+                           .threads = LIST_STARTUP(name.threads)}
 void waitqueue_create(struct waitqueue *queue,
                       int (*check_thread)(struct thread *, void *));
 void waitqueue_wait(struct waitqueue *queue);
@@ -117,6 +167,22 @@ void waitqueue_awaken(struct waitqueue *queue, void *param);
 // 1 Success
 int waitqueue_destroy(struct waitqueue *queue, bool force);
 void __do_wait(struct thread *thread);
+
+// Specific type of waitqueue
+void event_create(struct event *event, bool uses_filter);
+void event_wait(struct event *event, size_t filter);
+void event_trigger(struct event *event, size_t filter);
+// Force means the same thing as in waitqueues
+int event_destroy(struct event *event, bool force);
+
+// Work queue
+void workqueue_create(struct workqueue *queue, size_t jobs_per_thread,
+                      int priority);
+// Returns 0 on failure
+int workqueue_work(struct workqueue *queue, void (*func)(void *), void *param);
+// Force says whether it should be destroyed without finishing jobs
+// Returns 0 on failure
+int workqueue_destroy(struct workqueue *queue, bool force);
 
 // Scheduling
 void terminate(int code);

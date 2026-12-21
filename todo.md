@@ -30,7 +30,7 @@
     - terminate + schedule func (done)
     - Automatic Thread switching (done)
         - Use apic timer
-    - Thread waiting
+    - Thread waiting (done)
         - Maybe create secondary versions of things that can then utilize this
     - Events
     - Work Queues

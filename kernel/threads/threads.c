@@ -20,6 +20,10 @@ void init_threading(void *stack) {
   init_queues();
 
   struct thread *thread = gheap_cache_alloc(&thread_cache);
+  if (!thread) {
+    kprintf("Failed to create thread for core\n");
+    panic();
+  }
   thread->tid = GET_TID;
   thread->pages = __pages_null();
   thread->stack = stack;
@@ -30,13 +34,18 @@ void init_threading(void *stack) {
   *cur_thread = thread;
 }
 
-void switch_threads(struct thread *old, struct thread *new) {
+void switch_threads(struct thread *new) {
+  struct thread *old = get_cur_thread();
+  // kprintf("Switch old: %u, new: %u on core %u\n", old->tid, new->tid,
+  // get_core_id());
   if (new == old) {
-    kprintf("Cannot switch to same thread: 0x%x\n", old->tid);
-    panic();
+    return;
   }
 
-  disable_interrupts();
+  if (old->state == THREAD_READY) {
+    kprintf("Ready on thread: %u\n", old->tid);
+  }
+
   RMEMB();
   struct thread **thread = GET_CLS(cpu_thread);
   new->prev = old;
@@ -45,6 +54,7 @@ void switch_threads(struct thread *old, struct thread *new) {
   if (new->pages != __pages_null() && new->pages != old->pages)
     __switch_pages(new->pages);
   __switch_context(&old->context, &new->context);
+
   switch_tail();
 }
 
@@ -53,11 +63,11 @@ void switch_tail(void) {
   struct thread *old = new->prev;
   switch (old->state) {
   case THREAD_RUNNING:
-    old->state = THREAD_READY;
     schedule_thread(old, old->priority);
     break;
   case THREAD_READY:
-    kprintf("Invalid thread readiness after running\n");
+    kprintf("Invalid thread readiness after running for thread: %u\n",
+            old->tid);
     panic();
   case THREAD_TERMINATED:
     // Handle death
@@ -73,7 +83,6 @@ void switch_tail(void) {
 
   new->state = THREAD_RUNNING;
   WMEMB();
-  enable_interrupts();
 }
 
 struct thread *create_thread(void (*entry)(void *), void *param, int priority) {
@@ -104,6 +113,8 @@ void destroy_thread(struct thread *thread) {
 
 void thread_trampoline(void) {
   switch_tail();
+  // Reenable interrupts after switch is done
+  enable_interrupts();
   struct thread *thread = get_cur_thread();
   thread->entry(thread->param);
   terminate(0);

@@ -11,6 +11,6 @@ sudo qemu-system-x86_64 -drive file=build/os.img,format=raw \
   -cpu host,+pdpe1gb,+x2apic \
   -machine hpet=on \
   -serial file:output.log \
-  -enable-kvm
+  -enable-kvm \
 #  -s -S 
 

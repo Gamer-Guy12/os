@@ -13,6 +13,8 @@ void *list_pop_front(struct list_node *list);
 void *list_pop_back(struct list_node *list);
 
 #define LIST_CREATE(name) struct list_node list = {.prev = &list, .next = &list}
+#define LIST_STARTUP(ptr)                                                      \
+  { .prev = &(ptr), .next = &(ptr) }
 #define LIST_INIT(list)                                                        \
   do {                                                                         \
     (list)->prev = list;                                                       \

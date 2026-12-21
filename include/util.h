@@ -61,7 +61,7 @@ struct init_entry {
 void do_calls(uint32_t type);
 
 #ifdef _x86_64_
-#define HLT __asm__ volatile("cli; hlt")
+#define HLT __asm__ volatile("cli; 1: hlt; jmp 1;")
 #else
 #define HLT                                                                    \
   while (1) {                                                                  \
