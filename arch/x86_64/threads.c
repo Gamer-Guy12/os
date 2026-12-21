@@ -29,7 +29,7 @@ void __create_context(struct thread *thread) {
   // R15
   *(--rsp) = 0;
   // RFLAGS
-  *(--rsp) = 0x202;
+  *(--rsp) = 0x002;
 
   context->rsp = rsp;
 }

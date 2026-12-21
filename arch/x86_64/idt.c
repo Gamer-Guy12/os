@@ -41,8 +41,10 @@ void init_idt(void) {
 
       idt[i].segment = GDT_CODE0;
 
-      // Use the first ist
-      idt[i].ist = 1;
+      if (i == 1 || i == 2 || i == 3 || i == 8 || i == 18)
+        idt[i].ist = 1;
+      else
+        idt[i].ist = 0;
       // IDT_INTERRUPT means that it disables interrupts during the handler
       idt[i].gate_type = IDT_INTERRUPT;
       idt[i].dpl = 0;
