@@ -32,8 +32,8 @@
         - Use apic timer
     - Thread waiting (done)
         - Maybe create secondary versions of things that can then utilize this
-    - Events
-    - Work Queues
+    - Events (done)
+    - Work Queues (done)
     - Thread Sleeping
         - abs_time
 - Start utilizing hardware

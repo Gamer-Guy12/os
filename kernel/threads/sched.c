@@ -1,5 +1,4 @@
 #include "interrupts.h"
-#include "kernel/kprintf.h"
 #include "kernel/threads.h"
 #include <stdbool.h>
 
@@ -11,10 +10,6 @@ void terminate(int code) {
     schedule();
 }
 
-static void int_check(void) {
-  if (check_interrupts())
-    kprintf("Failure\n");
-}
 
 void schedule(void) {
   disable_interrupts();
@@ -29,7 +24,6 @@ retry:;
 
   if (cur->state != THREAD_RUNNING)
     goto retry;
-  int_check();
   enable_interrupts();
 }
 
