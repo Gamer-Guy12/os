@@ -1,3 +1,4 @@
+#include "apic.h"
 #include "interrupts.h"
 #include "kernel/console.h"
 #include "kernel/cores.h"
@@ -5,6 +6,7 @@
 #include "kernel/mem.h"
 #include "kernel/threads.h"
 #include "limine.h"
+#include "tsc.h"
 #include "util.h"
 #include <stdbool.h>
 #include <stddef.h>
@@ -59,6 +61,9 @@ static NORETURN void kmain(void *stack) {
   // Most normal functions can be used here but continue using _alloc_pages
   // Up until here don't use nested interrupts
   do_calls(CALL_CLS);
+  enable_interrupts();
+  do_calls(CALL_CLS_LATE);
+  disable_interrupts();
 
   init_threading(stack);
   kprintf("[INIT] Initialized Threading on core %u\n", get_core_id());

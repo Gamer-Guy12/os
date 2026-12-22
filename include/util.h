@@ -31,16 +31,20 @@ enum init_type {
   // Called as soon as the memory manager goes up (run only on bsp)
   // Use stuff like _kprintf
   CALL_MEM,
-  // Called as sson as CLS is set up (run on all threads)
+  // Called as soon as CLS is set up (run on all threads)
   // still use the early versions
   CALL_CLS,
+  // Called right after CALL_CLS for things that should run secondarily
+  CALL_CLS_LATE,
   // Run after threading is set up (run on all cores)
   // Later versions are allowed
   CALL_THREADS,
   // Run after all initialization is done (run on all cores) (no interrupts
   // though)
+  // This should be when device init should be done
   CALL_LATE,
   // This is run when everything is like the system is running
+  // abs_time starts working here
   CALL_FINAL
 };
 

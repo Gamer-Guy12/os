@@ -77,6 +77,9 @@ enum ipi_type {
   IPI_ALL
 };
 
+// Takes in data
+typedef void (*apic_handler_t)(void *);
+
 // Interrupts don't have to set up yet because register_interrupts does not
 // require the IDT to be created
 
@@ -87,6 +90,13 @@ void enable_apic(void);
 void init_apic(void);
 // Checks if the apic has been initialized
 bool apic_up(void);
+
+// Check if someone is currently using the APIC
+bool apic_in_use(void);
+// Sets a timer to trigger in a certain amount of milliseconds
+// Returns 0 on failure
+// returns 1 on success
+int apic_set_ms(apic_handler_t handler, void *data, uint32_t ms);
 
 // Usage
 void apic_write(uint16_t reg, uint64_t value);

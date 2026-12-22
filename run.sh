@@ -8,7 +8,7 @@ sudo qemu-system-x86_64 -drive file=build/os.img,format=raw \
   -no-reboot \
   -M accel=tcg,smm=off \
   -smp cores=4,threads=1,sockets=1 \
-  -cpu host,+pdpe1gb,+x2apic \
+  -cpu host,+pdpe1gb,+x2apic,+invtsc \
   -machine hpet=on \
   -serial file:output.log \
   -enable-kvm \

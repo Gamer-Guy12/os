@@ -9,6 +9,8 @@
 #include <stdint.h>
 
 CLS(uint32_t, core_apic_freq);
+CLS(apic_handler_t, core_handlers);
+CLS(void *, core_data);
 void enable_apic(void) {
   // PIC is already masked so nothing has to be done
 
@@ -52,7 +54,9 @@ void apic_ipi(int type, uint32_t dest, uint8_t interrupt) {
 
 static void timer_handler(void *_) {
   apic_eoi();
-  preempt();
+  apic_handler_t *handler = GET_CLS(core_handlers);
+  void **data = GET_CLS(core_data);
+  (*handler)(*data);
 }
 
 static void setup_apic_timer(void) {
@@ -73,19 +77,44 @@ static void setup_apic_timer(void) {
   const uint32_t freq = diff * 4 * 40;
   uint32_t *local_freq = GET_CLS(core_apic_freq);
   *local_freq = freq;
-
+  
   // Uses interrupt 0x90
   register_interrupt(timer_handler, 0x90);
 }
 
-void do_preemption(void) {
-  // THe / 4 is to account for the fact that ticks come 4 times less often
-  uint32_t ticks =
-      THREAD_QUANTUM * *((uint32_t *)GET_CLS(core_apic_freq)) / 4 / 1000;
+bool apic_in_use(void) {
+  uint64_t current = apic_read(LAPIC_TCC_REG);
+  // 0 (false) if not in use, not 0 (true) if in use
+  return current;
+}
 
-  apic_write(LAPIC_TDC_REG, LAPIC_DIV_4);
-  apic_write(LAPIC_TIMER_REG, LVT_VECTOR(0x90) | LAPIC_TIMER_PERIODIC);
+int apic_set_ms(apic_handler_t handler, void *data, uint32_t ms) {
+  if (apic_in_use()) return 0;
+
+  disable_interrupts();
+  apic_handler_t *handler_set = GET_CLS(core_handlers);
+  *handler_set = handler;
+  void **data_set = GET_CLS(core_data);
+  *data_set = data;
+
+  // Divide by 4 because we are using a divider
+  uint32_t ticks = *((uint32_t *)GET_CLS(core_apic_freq)) / 4 / 1000;
+
+  apic_write(LAPIC_TIC_REG, LAPIC_DIV_4);
+  apic_write(LAPIC_TIMER_REG, LVT_VECTOR(0x90) | LAPIC_TIMER_ONESHOT);
   apic_write(LAPIC_TIC_REG, ticks);
+  enable_interrupts();
+
+  return 1;
+}
+
+static void preemption_handler(void *data) {
+  apic_set_ms(preemption_handler, NULL, THREAD_QUANTUM);
+  preempt();
+}
+
+void do_preemption(void) {
+  apic_set_ms(preemption_handler, NULL, THREAD_QUANTUM); 
 }
 
 void init_apic(void) {

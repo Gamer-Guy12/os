@@ -10,7 +10,6 @@ void terminate(int code) {
     schedule();
 }
 
-
 void schedule(void) {
   disable_interrupts();
   struct thread *cur = get_cur_thread();
@@ -27,4 +26,6 @@ retry:;
   enable_interrupts();
 }
 
-void preempt(void) { schedule(); }
+void preempt(void) {
+  schedule();
+}
